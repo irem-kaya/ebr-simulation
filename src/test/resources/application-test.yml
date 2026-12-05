@@ -1,0 +1,11 @@
+spring:
+  jpa:
+    hibernate:
+      ddl-auto: none
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+ebr:
+  jwt:
+    secret: "test-secret-key-that-is-at-least-thirty-two-chars"
+    expiration-ms: 3600000

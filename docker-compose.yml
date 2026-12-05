@@ -1,0 +1,20 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ebr-postgres
+    ports:
+      - "5433:5432"
+    environment:
+      POSTGRES_DB: ebr
+      POSTGRES_USER: ebr
+      POSTGRES_PASSWORD: ebr
+    volumes:
+      - ebr_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ebr -d ebr"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  ebr_pg_data:

@@ -1,0 +1,31 @@
+server:
+  port: 8081
+
+spring:
+  application:
+    name: ebr-simulation
+  datasource:
+    url: jdbc:postgresql://localhost:5433/ebr
+    username: ebr
+    password: ebr
+  jpa:
+    hibernate:
+      ddl-auto: none
+    open-in-view: false
+    properties:
+      hibernate:
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+
+ebr:
+  jwt:
+    secret: "change-this-demo-secret-to-at-least-256-bits-long!!"
+    expiration-ms: 28800000
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html

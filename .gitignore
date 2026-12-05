@@ -2,5 +2,9 @@ target/
 node_modules/
 .idea/
 .vscode/
+*.iml
 *.log
 .env
+.DS_Store
+help.md
+

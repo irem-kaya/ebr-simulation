@@ -15,5 +15,7 @@ jobs:
           distribution: temurin
           java-version: "21"
           cache: maven
+      - name: Configure docker-java API version
+        run: echo "api.version=1.44" >> ~/.docker-java.properties
       - name: Run tests
         run: ./mvnw -B test

@@ -34,7 +34,7 @@ Project rules pin Java 21 and Spring Boot 3.x. Spring Initializr currently offer
 
 ## Package by feature
 
-Code is grouped as `auth`, `recipe`, `audit`, plus empty packages for `batch`, `measurement`, `deviation`, `signature`, and `release`. Controllers stay thin; services own rules; DTOs are separate from JPA entities.
+Code is grouped as `auth`, `recipe`, `audit`, with `batch`, `measurement` and `deviation` implemented, and empty packages for `signature` and `release`. Controllers stay thin; services own rules; DTOs are separate from JPA entities.
 
 ## Testcontainers proves the audit trigger
 
@@ -43,3 +43,33 @@ Unit tests cover login audit, recipe create/approve, QA-only approval, and the "
 ## Electronic signatures are out of scope for phase 1
 
 Approval currently records who approved and when, plus an audit row. Re-entering a password for signature meaning (`PERFORMED` / `REVIEWED` / `APPROVED`) is deferred to the signature feature so phase 1 stays focused on auth, recipes, and the audit trail.
+
+## Measurements are immutable; corrections are new rows
+
+`measurements` rows cannot be updated or deleted: the entity is `@Immutable` and a PostgreSQL trigger raises an exception on `UPDATE`/`DELETE`. A correction is a new row that points to the original (`corrects_measurement_id`) and requires a reason, so the original value stays visible (ALCOA+ "Original", "Attributable"). A measurement can be corrected only once (409); the latest one is corrected instead, which keeps the chain linear.
+
+## Limit evaluation happens on the server
+
+`LimitEvaluator` decides `WITHIN_LIMITS` or `OUT_OF_LIMITS` from the recipe limits. The client sends only the measured value. An out-of-limits value is stored and flagged, not rejected, because a failed result is still a record that must exist.
+
+## QA reviews batches but does not execute them
+
+Only SUPERVISOR creates batches, and only OPERATOR and SUPERVISOR complete steps. QA has read access and closes deviations. Steps must be completed in order, and a step that requires a measurement cannot be completed without one.
+
+## Deviations open automatically and close only by QA
+
+An `OUT_OF_LIMITS` measurement opens a deviation in the same transaction as the measurement, so both are saved or neither is. One measurement can have only one deviation (unique constraint). Correcting a measurement does not close its deviation: an operator cannot clear their own out-of-limits result. Only QA closes it, with a mandatory comment. Opening and closing are written to the audit log.
+
+## Deviations are protected in PostgreSQL
+
+A trigger blocks deleting deviations, changing their opening fields, and modifying a closed deviation. This was verified against the real database. Unlike measurements, deviations are updated once (at closure), so they are not fully immutable.
+
+## Open deviations do not block PENDING_REVIEW, but will block release
+
+The last completed step moves the batch to `PENDING_REVIEW` even with open deviations, because blocking there would stall a finished batch and hide what QA needs to review. The release phase must refuse to release a batch with open deviations (`existsByBatchIdAndStatus` is already in place).
+
+## Known gaps, input for the signature phase
+
+- Corrections need no second-person approval.
+- The recipe creator can approve their own recipe.
+- The QA-only rule for closing deviations is enforced in `SecurityConfig` only and has no automated test yet, because `CurrentUser` carries no role.

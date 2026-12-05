@@ -42,6 +42,10 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/recipes").hasAnyRole("SUPERVISOR", "QA")
                         .requestMatchers(HttpMethod.PUT, "/api/recipes/**").hasAnyRole("SUPERVISOR", "QA")
                         .requestMatchers(HttpMethod.GET, "/api/recipes/**").hasAnyRole("OPERATOR", "SUPERVISOR", "QA")
+                        // Phase 2: batch execution. QA reviews but does not execute.
+                        .requestMatchers(HttpMethod.POST, "/api/batches").hasRole("SUPERVISOR")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/*/steps/**").hasAnyRole("OPERATOR", "SUPERVISOR")
+                        .requestMatchers(HttpMethod.GET, "/api/batches/**").hasAnyRole("OPERATOR", "SUPERVISOR", "QA")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

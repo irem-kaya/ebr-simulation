@@ -9,7 +9,7 @@ Portfolio project that simulates how a Manufacturing Execution System (MES) can 
 
 This is a **simulation** inspired by GMP, ALCOA+, GAMP 5 and 21 CFR Part 11 concepts. It is **not** a validated system and is **not** claimed to be regulatory-compliant.
 
-Phase 1 covers authentication, master recipes, and an append-only audit log. Phase 2 adds batch execution with immutable measurements, and phase 3 adds automatic deviations. Batch release and electronic signatures are not included yet.
+Phase 1 covers authentication, master recipes, and an append-only audit log. Phase 2 adds batch execution with immutable measurements, and phase 3 adds automatic deviations. Phase 4 adds electronic signatures and phase 5 adds batch release and rejection.
 
 ## Stack
 
@@ -112,6 +112,12 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8081/api/recipes/$recipeId
 | POST | `/api/batches/{id}/steps/{n}/measurements/{mid}/correct` | OPERATOR, SUPERVISOR |
 | GET | `/api/batches/{id}/deviations` | OPERATOR, SUPERVISOR, QA |
 | POST | `/api/batches/{id}/deviations/{did}/close` | QA |
+| POST | `/api/batches/{id}/signatures` | OPERATOR, SUPERVISOR, QA (the meaning decides) |
+| GET | `/api/batches/{id}/signatures/verify` | OPERATOR, SUPERVISOR, QA |
+| POST | `/api/batches/{id}/deviations/{did}/signatures` | OPERATOR, SUPERVISOR, QA (the meaning decides) |
+| GET | `/api/batches/{id}/deviations/{did}/signatures/verify` | OPERATOR, SUPERVISOR, QA |
+| POST | `/api/batches/{id}/release` | QA |
+| POST | `/api/batches/{id}/reject` | QA |
 
 ## Batch execution (phase 2) and deviations (phase 3)
 
@@ -120,7 +126,7 @@ A SUPERVISOR creates a batch from an **approved** recipe. OPERATOR or SUPERVISOR
 - Measurements are immutable (Hibernate `@Immutable` and a PostgreSQL trigger). A correction is a **new** row that references the original and needs a reason. A measurement can be corrected only once; correct the latest one instead.
 - An `OUT_OF_LIMITS` measurement automatically opens a **deviation** in the same transaction. Correcting the measurement does not close it.
 - Only QA can close a deviation, with a mandatory comment. A closed deviation cannot be changed or deleted (database trigger).
-- When the last step is completed, the batch moves to `PENDING_REVIEW`. Releasing a batch is not implemented yet.
+- When the last step is completed, the batch moves to `PENDING_REVIEW`. Release and rejection are described under phases 4 and 5.
 
 Example (PowerShell, after approving the recipe):
 
@@ -144,14 +150,39 @@ $dev = (Invoke-RestMethod -Uri "$base/deviations" -Headers $op)[0].id
 Invoke-RestMethod -Method Post -Uri "$base/deviations/$dev/close" -Headers $qa -ContentType "application/json" -Body '{"comment":"Investigated, no product impact"}'
 ```
 
+## Electronic signatures (phase 4) and release (phase 5)
+
+A batch in `PENDING_REVIEW` and a **closed** deviation can be signed. A signature stores the signer, the meaning, the server time and a SHA-256 hash of the record content.
+
+| Meaning | Allowed roles | Requires first |
+| --- | --- | --- |
+| `PREPARED` | OPERATOR, SUPERVISOR | nothing |
+| `REVIEWED` | SUPERVISOR | `PREPARED` |
+| `APPROVED` | QA | `REVIEWED` |
+
+- **Re-authentication:** the request body carries the password. A wrong password returns 403. It is never stored or logged.
+- **Segregation of duties:** one user cannot sign a record twice and a meaning cannot be signed twice (service check plus unique constraints).
+- **Append-only:** the `signatures` table rejects UPDATE and DELETE (trigger). Every signature is audited.
+- **Chain rule:** the hash covers lot, recipe id, step records and all measurements including corrections (not the batch status). A correction after a signature makes the next signature fail (409) and `verify` report `intact: false`.
+- **Release:** QA releases a `PENDING_REVIEW` batch only if it has all three signatures, the chain is intact and there are no open deviations. QA can instead reject it with a mandatory reason. Both need the password and are audited.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $op  -ContentType "application/json" -Body '{"meaning":"PREPARED","password":"Demo123!"}'
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $sup -ContentType "application/json" -Body '{"meaning":"REVIEWED","password":"Demo123!"}'
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $qa  -ContentType "application/json" -Body '{"meaning":"APPROVED","password":"Demo123!"}'
+Invoke-RestMethod -Uri "$base/signatures/verify" -Headers $qa
+Invoke-RestMethod -Method Post -Uri "$base/release" -Headers $qa -ContentType "application/json" -Body '{"password":"Demo123!"}'
+```
 ## Known limitations
 
 - An operator can correct their own measurement without a second person approving it.
 - The person who created a recipe can also approve it (no segregation of duties).
 - The QA-only rule for closing deviations is enforced in `SecurityConfig` and is not covered by an automated test yet.
-- Batch release is not implemented, and electronic signatures are not implemented.
+- Failed re-authentication attempts are not rate-limited.
+- The QA-only rules for signatures, release and reject in `SecurityConfig` are not covered by an automated test (the service-level rules are).
+- The batch hash covers the recipe by id only, not its content.
 
-These are the inputs for the signature and release phases.
+Phases 1-5 are complete; the items above are known simplifications of this simulation.
 ## Design notes
 
 See [DECISIONS.md](DECISIONS.md) for why key technical choices were made.

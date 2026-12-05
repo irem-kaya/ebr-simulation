@@ -49,6 +49,8 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/batches/*/deviations/*/close").hasRole("QA")
                         // Phase 4: signatures. The meaning-to-role rule is enforced in SignatureService.
                         .requestMatchers(HttpMethod.POST, "/api/batches/*/signatures", "/api/batches/*/deviations/*/signatures").hasAnyRole("OPERATOR", "SUPERVISOR", "QA")
+                        // Phase 5: release and reject are QA only.
+                        .requestMatchers(HttpMethod.POST, "/api/batches/*/release", "/api/batches/*/reject").hasRole("QA")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

@@ -1,5 +1,10 @@
 # EBR Simulation
 
+[![CI](https://github.com/irem-kaya/ebr-simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/irem-kaya/ebr-simulation/actions/workflows/ci.yml)
+![Java 21](https://img.shields.io/badge/Java-21-blue)
+![Spring Boot 3.4](https://img.shields.io/badge/Spring%20Boot-3.4-green)
+![PostgreSQL 16](https://img.shields.io/badge/PostgreSQL-16-blue)
+
 Portfolio project that simulates how a Manufacturing Execution System (MES) can replace a paper batch record for a tablet manufacturing process.
 
 This is a **simulation** inspired by GMP, ALCOA+, GAMP 5 and 21 CFR Part 11 concepts. It is **not** a validated system and is **not** claimed to be regulatory-compliant.

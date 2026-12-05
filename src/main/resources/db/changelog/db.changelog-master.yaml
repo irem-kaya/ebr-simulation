@@ -11,3 +11,5 @@ databaseChangeLog:
       file: db/changelog/changes/005-measurements-immutable.sql
   - include:
       file: db/changelog/changes/006-create-deviations.sql
+  - include:
+      file: db/changelog/changes/007-create-signatures.sql

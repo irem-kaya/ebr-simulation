@@ -46,6 +46,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/batches").hasRole("SUPERVISOR")
                         .requestMatchers(HttpMethod.POST, "/api/batches/*/steps/**").hasAnyRole("OPERATOR", "SUPERVISOR")
                         .requestMatchers(HttpMethod.GET, "/api/batches/**").hasAnyRole("OPERATOR", "SUPERVISOR", "QA")
+                        .requestMatchers(HttpMethod.POST, "/api/batches/*/deviations/*/close").hasRole("QA")
                         .anyRequest().authenticated()
                 )
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

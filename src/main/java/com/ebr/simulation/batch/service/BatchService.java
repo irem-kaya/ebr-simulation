@@ -13,6 +13,7 @@ import com.ebr.simulation.batch.repository.BatchRepository;
 import com.ebr.simulation.common.exception.ApiException;
 import com.ebr.simulation.common.security.CurrentUser;
 import com.ebr.simulation.common.time.ServerClock;
+import com.ebr.simulation.deviation.service.DeviationService;
 import com.ebr.simulation.measurement.entity.Measurement;
 import com.ebr.simulation.measurement.entity.MeasurementResult;
 import com.ebr.simulation.measurement.repository.MeasurementRepository;
@@ -40,6 +41,7 @@ public class BatchService {
     private final AuditService auditService;
     private final ServerClock serverClock;
     private final BatchMapper batchMapper;
+    private final DeviationService deviationService;
 
     public BatchService(
             BatchRepository batchRepository,
@@ -47,7 +49,8 @@ public class BatchService {
             MasterRecipeRepository recipeRepository,
             AuditService auditService,
             ServerClock serverClock,
-            BatchMapper batchMapper
+            BatchMapper batchMapper,
+            DeviationService deviationService
     ) {
         this.batchRepository = batchRepository;
         this.measurementRepository = measurementRepository;
@@ -55,6 +58,7 @@ public class BatchService {
         this.auditService = auditService;
         this.serverClock = serverClock;
         this.batchMapper = batchMapper;
+        this.deviationService = deviationService;
     }
 
     @Transactional
@@ -123,6 +127,7 @@ public class BatchService {
             }
             measurement = newMeasurement(record, masterStep, value, null, null, actor, now);
             measurementRepository.save(measurement);
+            deviationService.openIfOutOfLimits(batch.getId(), stepNumber, measurement, actor);
         } else if (value != null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Step " + stepNumber + " does not accept a measurement");
         }
@@ -196,6 +201,7 @@ public class BatchService {
         Measurement correction = newMeasurement(
                 record, record.getMasterStep(), request.measuredValue(), original.getId(), reason, actor, serverClock.now());
         measurementRepository.save(correction);
+        deviationService.openIfOutOfLimits(batch.getId(), stepNumber, correction, actor);
 
         auditService.record(
                 actor.id(),

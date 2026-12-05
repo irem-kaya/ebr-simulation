@@ -20,6 +20,7 @@ import com.ebr.simulation.batch.repository.BatchRepository;
 import com.ebr.simulation.common.exception.ApiException;
 import com.ebr.simulation.common.security.CurrentUser;
 import com.ebr.simulation.common.time.ServerClock;
+import com.ebr.simulation.deviation.service.DeviationService;
 import com.ebr.simulation.measurement.entity.Measurement;
 import com.ebr.simulation.measurement.entity.MeasurementResult;
 import com.ebr.simulation.measurement.repository.MeasurementRepository;
@@ -53,6 +54,8 @@ class BatchServiceTest {
     private MasterRecipeRepository recipeRepository;
     @Mock
     private AuditService auditService;
+    @Mock
+    private DeviationService deviationService;
 
     private BatchService service;
 
@@ -67,7 +70,8 @@ class BatchServiceTest {
                 recipeRepository,
                 auditService,
                 new ServerClock(),
-                new BatchMapper()
+                new BatchMapper(),
+                deviationService
         );
         when(batchRepository.save(any(Batch.class))).thenAnswer(invocation -> invocation.getArgument(0));
     }

@@ -1,4 +1,8 @@
-# EBR Simulation
+
+| POST | `/api/batches/{id}/signatures` | OPERATOR, SUPERVISOR, QA (meaning decides, see below) |
+| GET | `/api/batches/{id}/signatures/verify` | OPERATOR, SUPERVISOR, QA |
+| POST | `/api/batches/{id}/deviations/{did}/signatures` | OPERATOR, SUPERVISOR, QA (meaning decides) |
+| GET | `/api/batches/{id}/deviations/{did}/signatures/verify` | OPERATOR, SUPERVISOR, QA |# EBR Simulation
 
 [![CI](https://github.com/irem-kaya/ebr-simulation/actions/workflows/ci.yml/badge.svg)](https://github.com/irem-kaya/ebr-simulation/actions/workflows/ci.yml)
 ![Java 21](https://img.shields.io/badge/Java-21-blue)
@@ -9,7 +13,7 @@ Portfolio project that simulates how a Manufacturing Execution System (MES) can 
 
 This is a **simulation** inspired by GMP, ALCOA+, GAMP 5 and 21 CFR Part 11 concepts. It is **not** a validated system and is **not** claimed to be regulatory-compliant.
 
-Phase 1 covers authentication, master recipes, and an append-only audit log. Phase 2 adds batch execution with immutable measurements, and phase 3 adds automatic deviations. Batch release and electronic signatures are not included yet.
+Phase 1 covers authentication, master recipes, and an append-only audit log. Phase 2 adds batch execution with immutable measurements, and phase 3 adds automatic deviations. Phase 4 adds electronic signatures. Batch release is not included yet.
 
 ## Stack
 
@@ -111,7 +115,7 @@ Invoke-RestMethod -Method Post -Uri "http://localhost:8081/api/recipes/$recipeId
 | POST | `/api/batches/{id}/steps/{n}/complete` | OPERATOR, SUPERVISOR |
 | POST | `/api/batches/{id}/steps/{n}/measurements/{mid}/correct` | OPERATOR, SUPERVISOR |
 | GET | `/api/batches/{id}/deviations` | OPERATOR, SUPERVISOR, QA |
-| POST | `/api/batches/{id}/deviations/{did}/close` | QA |
+$1
 
 ## Batch execution (phase 2) and deviations (phase 3)
 
@@ -144,14 +148,42 @@ $dev = (Invoke-RestMethod -Uri "$base/deviations" -Headers $op)[0].id
 Invoke-RestMethod -Method Post -Uri "$base/deviations/$dev/close" -Headers $qa -ContentType "application/json" -Body '{"comment":"Investigated, no product impact"}'
 ```
 
+## Electronic signatures (phase 4)
+
+A batch in `PENDING_REVIEW` and a **closed** deviation can be signed. Each signature records who signed, the meaning, the server time and a SHA-256 hash of the record content at signing time.
+
+| Meaning | Allowed roles | Requires first |
+| --- | --- | --- |
+| `PREPARED` | OPERATOR, SUPERVISOR | nothing |
+| `REVIEWED` | SUPERVISOR | `PREPARED` |
+| `APPROVED` | QA | `REVIEWED` |
+
+- **Re-authentication:** the request body carries the user's password, checked with the password encoder. A wrong password returns 403. The password is never stored or logged.
+- **Segregation of duties:** the same user cannot sign the same record twice, and the same meaning cannot be signed twice. The service checks both and the database enforces both with unique constraints.
+- **Append-only:** the `signatures` table rejects UPDATE and DELETE (database trigger). Every signature is also written to the audit log.
+- **Content hash and chain rule:** the batch hash covers lot, recipe id, step records and all measurements including corrections. The batch status is not part of it. If a measurement is corrected after a signature, the next signature is rejected (409) and the `verify` endpoint reports `intact: false`.
+
+Example (PowerShell, continuing the batch example above, after all steps are completed and the deviation is closed):
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $op  -ContentType "application/json" -Body '{"meaning":"PREPARED","password":"Demo123!"}'
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $sup -ContentType "application/json" -Body '{"meaning":"REVIEWED","password":"Demo123!"}'
+Invoke-RestMethod -Method Post -Uri "$base/signatures" -Headers $qa  -ContentType "application/json" -Body '{"meaning":"APPROVED","password":"Demo123!","comment":"Batch record reviewed"}'
+
+# recompute the hash and compare it with every stored signature
+Invoke-RestMethod -Uri "$base/signatures/verify" -Headers $qa
+```
 ## Known limitations
 
 - An operator can correct their own measurement without a second person approving it.
 - The person who created a recipe can also approve it (no segregation of duties).
 - The QA-only rule for closing deviations is enforced in `SecurityConfig` and is not covered by an automated test yet.
-- Batch release is not implemented, and electronic signatures are not implemented.
+- Batch release is not implemented. A fully signed batch stays in `PENDING_REVIEW`.
+- Failed re-authentication attempts are not rate-limited or locked out.
+- The signature endpoints' role rule in `SecurityConfig` is not covered by an automated test. The meaning-to-role rule in `SignatureService` is.
+- The batch hash covers the recipe by id only, not its content.
+These are the inputs for the release phase.
 
-These are the inputs for the signature and release phases.
 ## Design notes
 
 See [DECISIONS.md](DECISIONS.md) for why key technical choices were made.

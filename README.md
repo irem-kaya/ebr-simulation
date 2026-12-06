@@ -183,6 +183,15 @@ Invoke-RestMethod -Method Post -Uri "$base/release" -Headers $qa -ContentType "a
 - The batch hash covers the recipe by id only, not its content.
 
 Phases 1-5 are complete; the items above are known simplifications of this simulation.
+
+## Documentation
+
+Validation-style documents (simulation only, not a validated system):
+
+- [URS](docs/URS.md): what the system must do
+- [Risk assessment](docs/RISK_ASSESSMENT.md): FMEA-style risk register and accepted risks
+- [Traceability matrix](docs/TRACEABILITY_MATRIX.md): requirements linked to implementation, tests and open gaps
+
 ## Design notes
 
 See [DECISIONS.md](DECISIONS.md) for why key technical choices were made.

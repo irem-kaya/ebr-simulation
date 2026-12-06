@@ -3,7 +3,7 @@
 | Field | Value |
 |---|---|
 | Document ID | EBR-SIM-RA-001 |
-| Version | 0.2 (draft) |
+| Version | 0.3 (draft) |
 | Approach | Simplified, FMEA-style, in the spirit of GAMP 5 / ICH Q9 quality risk management |
 | Status | Simulation / portfolio project. **Not a validated system.** |
 
@@ -44,12 +44,10 @@ These are simplifications of the simulation. In a real system they would need a 
 |---|---|---|---|
 | AR-01 | An operator can correct their own measurement without second-person approval. | Keeps the simulation simple. | Second-person verification for corrections. |
 | AR-02 | The user who created a recipe can also approve it. | Only three demo roles. | Segregation of duties for recipe approval. |
-| AR-03 | QA-only rules for closing deviations are enforced in `SecurityConfig` but not covered by an automated test. | Test gap; covered by manual case MT-01. | Automated authorization tests. |
 | AR-04 | Failed re-authentication attempts are not rate-limited. | Out of scope. | Lockout or throttling. |
-| AR-05 | QA-only rules for signatures, release and reject in `SecurityConfig` are not covered by an automated test (service-level rules are, for example `nonQaUserCannotRelease`). | Test gap; covered by manual case MT-01. | Automated authorization tests. |
 | AR-06 | The batch hash covers the recipe by id only, not its content. | Simplification. | Hash includes the recipe content or version. |
-| AR-07 | The database triggers on `measurements` and `deviations` have no automated test (the ones on `audit_log` and `signatures` do). | Test gap; covered by manual cases MT-02 and MT-03. | Integration tests against a real database. |
-| AR-08 | `reject` requires the password, but only `release` has a wrong-password test. | Test gap. | Test for both decisions. |
+
+Closed on 2026-12-06 after the new tests: AR-03 and AR-05 (RoleAuthorizationTest), AR-07 (MeasurementAppendOnlyTest, DeviationTriggerTest), AR-08 (ReleaseServiceTest: ejectWithWrongPasswordIsForbiddenAndBatchIsUnchanged).
 
 ## 4. Revision history
 
@@ -57,3 +55,4 @@ These are simplifications of the simulation. In a real system they would need a 
 |---|---|---|
 | 0.1 | 2026-12 | First draft |
 | 0.2 | 2026-12 | Accepted risks updated after reviewing the test classes |
+| 0.3 | 2026-12 | AR-03, AR-05, AR-07 and AR-08 closed by new tests |

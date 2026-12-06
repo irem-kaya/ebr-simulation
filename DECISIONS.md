@@ -72,4 +72,4 @@ The last completed step moves the batch to `PENDING_REVIEW` even with open devia
 
 - Corrections need no second-person approval.
 - The recipe creator can approve their own recipe.
-- The QA-only rule for closing deviations is enforced in `SecurityConfig` only and has no automated test yet, because `CurrentUser` carries no role.
+- The QA-only rule for closing deviations is enforced in `SecurityConfig` only and had no automated test at that point; it is now covered by `RoleAuthorizationTest`.

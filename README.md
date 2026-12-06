@@ -177,9 +177,7 @@ Invoke-RestMethod -Method Post -Uri "$base/release" -Headers $qa -ContentType "a
 
 - An operator can correct their own measurement without a second person approving it.
 - The person who created a recipe can also approve it (no segregation of duties).
-- The QA-only rule for closing deviations is enforced in `SecurityConfig` and is not covered by an automated test yet.
 - Failed re-authentication attempts are not rate-limited.
-- The QA-only rules for signatures, release and reject in `SecurityConfig` are not covered by an automated test (the service-level rules are).
 - The batch hash covers the recipe by id only, not its content.
 
 Phases 1-5 are complete; the items above are known simplifications of this simulation.

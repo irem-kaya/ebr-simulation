@@ -156,6 +156,29 @@ class ReleaseServiceTest {
     }
 
     @Test
+    void rejectWithWrongPasswordIsForbiddenAndBatchIsUnchanged() {
+        when(passwordEncoder.matches(eq("wrong"), any())).thenReturn(false);
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.reject(batchId, new DecisionRequest("wrong", "Tablet weight trend unacceptable"), as(qa)));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals(BatchStatus.PENDING_REVIEW, batch.getStatus());
+        verify(auditService, never()).record(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void nonQaUserCannotReject() {
+        User supervisor = user("supervisor1", RoleName.SUPERVISOR);
+
+        ApiException ex = assertThrows(ApiException.class,
+                () -> service.reject(batchId, decision("Not allowed"), as(supervisor)));
+
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatus());
+        assertEquals(BatchStatus.PENDING_REVIEW, batch.getStatus());
+    }
+
+    @Test
     void releasedBatchCannotBeRejected() {
         batch.changeStatus(BatchStatus.RELEASED);
 

@@ -45,7 +45,7 @@ Run against a fresh database (`docker compose up -d`, then `.\mvnw.cmd spring-bo
 | ID | Covers | Steps | Expected result | Result / date |
 |---|---|---|---|---|
 | MT-01 | URS-02, 03, 05, 10, 19, 20 | Call each protected endpoint with a role that is not allowed (for example `operator1` on `POST /api/recipes`, `supervisor1` on `POST /api/recipes/{id}/approve`, `operator1` on `POST /api/batches/{id}/deviations/{did}/close`, `supervisor1` on `POST /api/batches/{id}/release`). | HTTP 403 every time. The allowed role succeeds. | _not run_ |
-| MT-02 | URS-08 | In the database, run `UPDATE measurements SET value = 0;` and `DELETE FROM measurements;` | Both fail with "measurements are immutable". | _not run_ |
+| MT-02 | URS-08 | In the database, run `UPDATE measurements SET measured_value = 0;` and `DELETE FROM measurements;` | Both fail with "measurements are immutable". | _not run_ |
 | MT-03 | URS-10 | In the database, try to delete a deviation, change an opening field, and modify a closed deviation. | Each statement is rejected by the trigger. | _not run_ |
 | MT-04 | URS-09 | Complete step 2 with an out-of-limits value, list deviations, correct the measurement, list deviations again. | The deviation exists and stays OPEN after the correction. | _not run_ |
 | MT-05 | End to end | Follow the README example: approve recipe, create batch, complete steps, close deviation, sign PREPARED, REVIEWED, APPROVED, verify, release. | Batch ends in RELEASED; audit log has one row per action. | _not run_ |
